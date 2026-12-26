@@ -117,6 +117,7 @@ def main() -> int:
                         help="Do not use browser cookies in stable mode")
     parser.add_argument("--browser", default="chrome")
     parser.add_argument("--list-formats", action="store_true")
+    parser.add_argument("--format-id", help="Explicit yt-dlp format ID selected in the GUI")
     parser.add_argument("--verbose", action="store_true")
     parser.add_argument("--stable", action="store_true",
                         help="Use installed stable yt-dlp instead of PR #17826")
@@ -219,19 +220,18 @@ def main() -> int:
             "--progress",
             "--progress-template",
             "download:GUI_PROGRESS|%(progress._percent)s|%(progress.downloaded_bytes)s|%(progress.total_bytes_estimate)s",
-            "-f", "bestvideo*+bestaudio/best",
+            "-f", args.format_id if args.format_id else "bestvideo*+bestaudio/best",
             # 画质优先级：分辨率 > 帧率 > 视频码率 > 总码率。
             # force 避免提取器自带的排序规则抢在用户指定的排序之前。
             "-S", "res,fps,vbr,tbr",
             "--format-sort-force",
             "--merge-output-format", "mp4",
             "--remux-video", "mp4",
-            "--write-info-json",
             # 下载前显示所选流；完成后显示合并/封装后的最终文件信息。
             # vbr/tbr 单位为 kbps；缺失字段由 yt-dlp 输出 NA。
             "--print", "before_dl:GUI_QUALITY|%(resolution)s|%(fps)s|%(vcodec)s|%(vbr)s|%(tbr)s|%(format_id)s",
             "--print", "after_move:GUI_FINAL|%(resolution)s|%(fps)s|%(vcodec)s|%(vbr)s|%(tbr)s|%(filepath)s",
-            "-o", str(args.output / "%(uploader).80B_%(id)s.%(ext)s"),
+            "-o", str(args.output / "%(uploader).80B_%(id)s_%(format_id)s.%(ext)s"),
         ]
 
     cmd += urls
