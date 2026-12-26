@@ -227,6 +227,9 @@ class DouyinDownloaderGUI:
     def _run_process(self, args: list[str], list_formats: bool):
         try:
             creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            env = os.environ.copy()
+            env["PYTHONIOENCODING"] = "utf-8"
+            env["PYTHONUTF8"] = "1"
             self.process = subprocess.Popen(
                 args,
                 cwd=str(APP_DIR),
@@ -237,6 +240,7 @@ class DouyinDownloaderGUI:
                 errors="replace",
                 bufsize=1,
                 creationflags=creationflags,
+                env=env,
             )
             assert self.process.stdout is not None
             for line in self.process.stdout:

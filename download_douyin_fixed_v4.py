@@ -102,6 +102,12 @@ def experimental_ytdlp_pythonpath(refresh: bool = False) -> str:
 
 
 def main() -> int:
+    # The GUI reads this process' output as UTF-8. On Windows, redirected
+    # stdout/stderr may otherwise use the active legacy code page.
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None and hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("urls", nargs="*", help="Douyin share text or URL")
     parser.add_argument("--url-file", type=Path, help="Text file containing share URLs")
@@ -137,6 +143,10 @@ def main() -> int:
         parser.error("没有识别到抖音链接，请传入完整分享文案或 v.douyin.com 链接。")
 
     env = os.environ.copy()
+    # Keep yt-dlp (and this script when launched by the GUI) on the same
+    # encoding as the GUI's UTF-8 pipe reader.
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["PYTHONUTF8"] = "1"
     ytdlp_command = [sys.executable, "-m", "yt_dlp"]
 
     # PR #17826 is the default for this Douyin-specific script. This matters:
