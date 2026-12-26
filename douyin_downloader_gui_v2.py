@@ -116,7 +116,7 @@ class DouyinDownloaderGUI:
         self.quality_label.pack(anchor="w", pady=(4, 0))
         ttk.Label(
             info,
-            text="画质：自动选择抖音当前可提供的最佳视频流；日志会显示最终分辨率和帧率。",
+            text="画质优先级：分辨率 > 帧率 > 视频码率；支持 H.264 / H.265，不进行视频转码。",
             style="Hint.TLabel",
         ).pack(anchor="w", pady=(5, 0))
 
@@ -268,14 +268,19 @@ class DouyinDownloaderGUI:
             return
 
         if line.startswith("GUI_QUALITY|"):
-            parts = line.split("|")
+            parts = line.split("|", 6)
             resolution = parts[1] if len(parts) > 1 else "未知"
             fps = parts[2] if len(parts) > 2 else "NA"
-            note = parts[3] if len(parts) > 3 else "NA"
+            codec = parts[3] if len(parts) > 3 else "NA"
+            vbr = parts[4] if len(parts) > 4 else "NA"
+            tbr = parts[5] if len(parts) > 5 else "NA"
+            format_id = parts[6] if len(parts) > 6 else "NA"
             fps_text = f"{fps} fps" if fps not in ("NA", "None", "null", "") else "帧率未知"
-            note_text = f"（{note}）" if note not in ("NA", "None", "null", "") else ""
-            self.quality_var.set(f"当前选中画质：{resolution}  |  {fps_text}")
-            self._append_log(f"已选中画质：{resolution}，{fps_text}{note_text}")
+            codec_text = codec if codec not in ("NA", "None", "null", "") else "编码未知"
+            bitrate = vbr if vbr not in ("NA", "None", "null", "", "0") else tbr
+            bitrate_text = f"{bitrate} kbps" if bitrate not in ("NA", "None", "null", "", "0") else "码率未知"
+            self.quality_var.set(f"已选流：{resolution} | {fps_text} | {codec_text} | {bitrate_text}")
+            self._append_log(f"已选中：{resolution}，{fps_text}，编码 {codec_text}，码率 {bitrate_text}，格式 {format_id}")
             self.status_var.set(f"已选中画质：{resolution}")
             return
 

@@ -220,12 +220,17 @@ def main() -> int:
             "--progress-template",
             "download:GUI_PROGRESS|%(progress._percent)s|%(progress.downloaded_bytes)s|%(progress.total_bytes_estimate)s",
             "-f", "bestvideo*+bestaudio/best",
+            # 画质优先级：分辨率 > 帧率 > 视频码率 > 总码率。
+            # force 避免提取器自带的排序规则抢在用户指定的排序之前。
+            "-S", "res,fps,vbr,tbr",
+            "--format-sort-force",
             "--merge-output-format", "mp4",
             "--remux-video", "mp4",
             "--write-info-json",
-            # 下载前显示 yt-dlp 实际选中的格式；完成后再显示最终文件信息
-            "--print", "before_dl:GUI_QUALITY|%(resolution)s|%(fps)s|%(format_note)s",
-            "--print", "after_move:GUI_FINAL|%(resolution)s|%(fps)s|%(format_note)s|%(filepath)s",
+            # 下载前显示所选流；完成后显示合并/封装后的最终文件信息。
+            # vbr/tbr 单位为 kbps；缺失字段由 yt-dlp 输出 NA。
+            "--print", "before_dl:GUI_QUALITY|%(resolution)s|%(fps)s|%(vcodec)s|%(vbr)s|%(tbr)s|%(format_id)s",
+            "--print", "after_move:GUI_FINAL|%(resolution)s|%(fps)s|%(vcodec)s|%(vbr)s|%(tbr)s|%(filepath)s",
             "-o", str(args.output / "%(uploader).80B_%(id)s.%(ext)s"),
         ]
 
