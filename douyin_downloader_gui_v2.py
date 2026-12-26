@@ -22,6 +22,15 @@ class DouyinDownloaderGUI:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.root.title("抖音视频高清下载器")
+        # Custom application icon for the title bar and Windows taskbar.
+        self._app_icon_image = tk.PhotoImage(file=str(APP_DIR / "douyin_downloader_icon.png"))
+        self.root.iconphoto(True, self._app_icon_image)
+        icon_file = APP_DIR / "douyin_downloader_icon.ico"
+        if icon_file.is_file():
+            try:
+                self.root.iconbitmap(str(icon_file))
+            except tk.TclError:
+                pass
         # Use most of the available screen, leaving a small margin at the
         # top and bottom. Cap the size so very large monitors do not create
         # an unnecessarily huge window.
