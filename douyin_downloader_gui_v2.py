@@ -50,6 +50,7 @@ class DouyinDownloaderGUI:
         self.process: subprocess.Popen | None = None
         self.worker: threading.Thread | None = None
         self.busy = False
+        self.stop_requested = False
 
         self.url_var = tk.StringVar()
         self.output_var = tk.StringVar(value=str(APP_DIR / "douyin_downloads"))
@@ -354,6 +355,7 @@ class DouyinDownloaderGUI:
             self.format_hint_var.set("正在读取可用格式……")
 
         self.busy = True
+        self.stop_requested = False
         self.progress_var.set(0)
         self.quality_var.set("正在读取视频画质……")
         self.progress_label.configure(text="检测中…" if list_formats else "准备下载…")
@@ -565,6 +567,8 @@ class DouyinDownloaderGUI:
             return
 
         if line.startswith("GUI_PROGRESS|"):
+            if self.stop_requested:
+                return
             parts = line.split("|")
             if len(parts) >= 2:
                 try:
@@ -667,11 +671,18 @@ class DouyinDownloaderGUI:
                         self._handle_download_line(line)
                 elif kind == "done":
                     _, code, is_formats = event
+                    was_stopped = self.stop_requested
                     self.busy = False
+                    self.stop_requested = False
+                    self.process = None
                     self.download_btn.configure(state="normal")
                     self.check_btn.configure(state="normal")
                     self.stop_btn.configure(state="disabled")
-                    if code == 0:
+                    if was_stopped:
+                        self.status_var.set("任务已停止。")
+                        self.progress_label.configure(text="已停止")
+                        self._append_log("任务已停止，下载进程及其子进程已退出。")
+                    elif code == 0:
                         if is_formats:
                             self._sort_format_tree()
                             self.status_var.set("格式检测完成：已按分辨率从高到低排列，可选择后下载。")
@@ -696,13 +707,48 @@ class DouyinDownloaderGUI:
         self.root.after(100, self._poll_events)
 
     def _stop(self):
-        if self.process and self.process.poll() is None:
+        process = self.process
+        if not process or process.poll() is not None:
+            self.status_var.set("当前没有正在运行的任务。")
+            return
+
+        if self.stop_requested:
+            return
+
+        self.stop_requested = True
+        self.stop_btn.configure(state="disabled")
+        self.status_var.set("正在停止任务及其下载子进程……")
+        self.progress_label.configure(text="正在停止…")
+        self._append_log("收到停止请求，正在结束下载进程树……")
+
+        try:
+            if os.name == "nt":
+                # The downloader starts yt-dlp as a child process.
+                # /T terminates the whole process tree, not just the wrapper.
+                result = subprocess.run(
+                    ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                    capture_output=True,
+                    text=True,
+                    encoding="mbcs",
+                    errors="replace",
+                    timeout=10,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                    check=False,
+                )
+                if result.returncode != 0 and process.poll() is None:
+                    self._append_log(
+                        "taskkill 未能结束全部进程，尝试终止主进程：" +
+                        (result.stderr or result.stdout or "").strip()
+                    )
+                    process.kill()
+            else:
+                process.terminate()
+        except (OSError, subprocess.SubprocessError) as exc:
+            self._append_log(f"停止进程时出现异常，尝试强制终止：{exc}")
             try:
-                self.process.terminate()
-                self.status_var.set("已请求停止任务…")
-                self._append_log("用户请求停止任务。")
-            except OSError as exc:
-                self._append_log(f"停止失败：{exc}")
+                process.kill()
+            except OSError as kill_exc:
+                self._append_log(f"强制终止失败：{kill_exc}")
 
     def _on_close(self):
         if self.busy:

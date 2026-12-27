@@ -1,2 +1,7 @@
 /_yt_dlp_pr_17826/
 /douyin_downloads/
+/build/
+/dist/
+/.venv-build/
+/build_hooks/
+requ
