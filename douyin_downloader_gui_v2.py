@@ -14,7 +14,8 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-APP_DIR = Path(__file__).resolve().parent
+APP_DIR = (Path(sys.executable).resolve().parent if getattr(sys, "frozen", False)
+           else Path(__file__).resolve().parent)
 DOWNLOADER = APP_DIR / "download_douyin_fixed_v4.py"
 
 
@@ -331,11 +332,21 @@ class DouyinDownloaderGUI:
 
         # GUI may run under pythonw.exe; use the sibling python.exe for the
         # worker so stdout/stderr are reliably available through the pipe.
-        python_exe = Path(sys.executable)
-        if python_exe.name.lower() in ("pythonw.exe", "pythonw"):
-            console_python = python_exe.with_name("python.exe")
-            if console_python.is_file():
-                python_exe = console_python
+        if getattr(sys, "frozen", False):
+            # Packaged mode: use the private Python runtime copied by build.bat.
+            python_exe = APP_DIR / "_runtime" / "python.exe"
+            if not python_exe.is_file():
+                messagebox.showerror(
+                    "运行环境缺失",
+                    "没有找到程序自带的 Python 运行环境：\\n" + str(python_exe)
+                )
+                return
+        else:
+            python_exe = Path(sys.executable)
+            if python_exe.name.lower() in ("pythonw.exe", "pythonw"):
+                console_python = python_exe.with_name("python.exe")
+                if console_python.is_file():
+                    python_exe = console_python
         args = [
             str(python_exe), "-u", str(DOWNLOADER),
             "--output", str(output_dir),
